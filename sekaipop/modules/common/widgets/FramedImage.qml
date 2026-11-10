@@ -75,9 +75,11 @@ Item {
         asynchronous: true
         smooth: root.smoothing
         mipmap: root.smoothing
-        // A new size keeps showing the old decode until the new one is in, so a zoom
-        // change never flashes empty.
-        retainWhileLoading: true
+        // Not retainWhileLoading: on Qt 6.12 the picture it holds on to is never let go
+        // when the source changes, so the phone's copy of the desktop wallpaper kept
+        // every wallpaper ever shown in memory (about 15 MB each at 1440p, measured).
+        // The price is one empty frame when a zoom change decodes a new size.
+        retainWhileLoading: false
         sourceSize: {
             const w = root.fixedDecodeWidth > 0 ? root.fixedDecodeWidth : root.drawn.w * root.decodeScale
             const cw = Math.max(1, Math.min(root.maxDecode, Math.ceil(w)))
