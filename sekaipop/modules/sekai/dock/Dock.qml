@@ -2569,9 +2569,9 @@ PanelWindow {
 
                         Text {
                             id: flagHint
+                            // A Column leaves a hidden child out by itself; sizing it
+                            // from `visible` made a binding loop on height.
                             visible: flag.hint !== ""
-                            width: visible ? implicitWidth : 0
-                            height: visible ? implicitHeight : 0
                             text: flag.hint
                             color: mt.inkSub
                             font.family: mt.fontFamily

@@ -18,6 +18,9 @@
 // as text in the Material font, as it always did.
 
 const map = {
+    // Solar has neither of these; "" sends them straight to the Material font.
+    fingerprint: "",
+    auto_mode: "",
     close: "close-circle",
     x: "close-circle",
     add: "add-circle",
@@ -388,6 +391,9 @@ function candidates(name, filled, style) {
     let entry = map[name]
     if (entry === undefined)
         entry = String(name).replace(/_/g, "-")
+    // No Solar icon for this name: nothing to try, the Material font draws it.
+    if (entry === "")
+        return []
 
     let first = filled ? "bold" : style
     const bar = entry.indexOf("|")

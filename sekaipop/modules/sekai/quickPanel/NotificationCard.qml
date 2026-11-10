@@ -107,7 +107,7 @@ Item {
 
     SequentialAnimation {
         id: clearOutAnim
-        PauseAnimation { duration: Math.min(card.clearIndex, 5) * 35 }
+        PauseAnimation { duration: Math.max(0, Math.min(card.clearIndex, 5)) * 35 }
         NumberAnimation {
             target: slide
             property: "x"
