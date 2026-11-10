@@ -119,6 +119,13 @@ Real bugs:
 - The tick: `refreshLive()`'s loop is `digestsOf(now)` now, with a seventh variant, `noPhonePicture`, only beside an `images` part (96 digests, was 64), and `isCurrent()` picks it for a preset whose `images` has no `phone`. So a preset saved without a phone picture, or before this, keeps its tick whatever picture you have.
 - `scripts/state/preset-state.sh`: `save <name> <json> [avatar|-] [banner|-] [phone|-] [frame file...]` (the frames shift one along) copies `phone.<ext>` into `<name>.images/`; `restore` accepts the `phone` kind, through `shrink-image.sh` like the others. Rename, trash and delete move the folder, so they need nothing.
 - Tests: `preset_images_unit.js` and `preset-frames-test/frames_unit.js` failed on `main` before this (fakes from before picture framing and `panel.hotPeek`); both now use the service's own `digestsOf()` instead of a copy of the old loop. `preset-undo-test` and `preset-favorite-test` grab `wornPictures()`.
+## Unreleased — Removed the leftover `hypr/pjsekai_overrides.lua` template
+
+**Not run on a live Quickshell** (a deleted file; nothing to run).
+
+- Found: `hypr/pjsekai_overrides.lua` still shipped in the repository. It was the old name's copy of what `sekaipop_overrides.lua` holds now (the region layer rules, gaps, borders, the workspace animation and the app-theme border line), all of it tagged `-- pjsekai:...`. Nothing loaded it: `hyprland.lua` loads `sekaipop_overrides` last and has done since the rename, and the installed `~/.config/hypr` had no such file.
+- Removed: the file. `sekaipop/scripts/system/migrate-from-pjsekai.sh` does not need it: it rewrites the `pjsekai_overrides.lua` that an old install has in `~/.config/hypr`, and leaves it when there is none.
+- To check: `find . -name 'pjsekai_overrides*'` prints nothing; `./install.sh --dry-run --hypr full --no-deps` still reports the same steps, and an installed `~/.config/hypr/sekaipop_overrides.lua` is kept as before.
 
 ## Unreleased — Apps: no freeze when Quickshell rescans the apps (issue #128)
 
