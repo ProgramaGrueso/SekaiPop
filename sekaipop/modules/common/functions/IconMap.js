@@ -18,9 +18,11 @@
 // as text in the Material font, as it always did.
 
 const map = {
-    // Solar has neither of these; "" sends them straight to the Material font.
+    // Solar has none of these; "" sends them straight to the Material font.
     fingerprint: "",
     auto_mode: "",
+    battery_alert: "",
+    lock_clock: "",
     close: "close-circle",
     x: "close-circle",
     add: "add-circle",
