@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.modules.common
@@ -406,30 +407,55 @@ onWallpaperEnabledChanged: {
     }
 
     // This monitor's wallpaper changed.
-    function show(image) {
-    if (!win.wallpaperEnabled)
+    // "Character first" transition (wallfx, see shaders/outline.frag): the maps
+    // of the new image's outline, if `wallfx cache` has them ready.
+    property string mapField: ""
+    property string mapLine: ""
+    property string lookingFor: ""
+
+    Process {
+        id: lookup
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const img = win.lookingFor;
+                if (img === "" || img !== win.wantedImage)
+                    return;
+                const p = text.trim().split("\n")[0].split("\t");
+                win.mapField = p.length === 2 ? p[0] : "";
+                win.mapLine = p.length === 2 ? p[1] : "";
+                win.show(img, true);
+            }
+        }
+    }
+
+    function show(image, looked) {
+        if (!win.wallpaperEnabled)
             return;
         if (image === "" || image === win.shownImage)
             return;
+        if (!looked) {
+            if (WallpaperService.videoFor(win.screenName)) {
+                win.mapField = "";
+                win.mapLine = "";
+            } else {
+                win.lookingFor = image;
+                lookup.running = false;
+                lookup.command = [Quickshell.env("HOME") + "/.local/bin/wallfx", "cache", image];
+                lookup.running = true;
+                return;
+            }
+        }
         win.shownImage = image;
-        win.activeStyle = WallpaperService.styleForSwitch();
+        win.activeStyle = (win.mapField !== "" && win.mapLine !== "") ? "outline" : WallpaperService.styleForSwitch();
         win.dropFresh();
-        // A new switch cancels a blend that was waiting or running.
-        // (stop() doesn't fire onFinished, so this can't end the
-        // transition by accident.)
         blendAnim.stop();
         warmup.stop();
         win.progress = 0.0;
         win.swapTo(image);
-        // Nothing more happens here: the blend starts from slotReady()
-        // once the incoming wallpaper has decoded. Until then the
-        // ShaderEffect sits at progress 0, which shows the outgoing
-        // wallpaper as-is (and with no outgoing slot the incoming one
-        // just appears when it is ready).
         readyTimeout.restart();
     }
 
-    onWantedImageChanged: win.show(win.wantedImage)
+    onWantedImageChanged: win.show(win.wantedImage, false)
 
     function slotReady() {
         readyTimeout.stop();
@@ -486,12 +512,14 @@ onWallpaperEnabledChanged: {
         // comes from WallpaperService.ringDuration.
         // "star" (sekai_star) and "diagonalBlocks" (sekai_blocks) share the
         // ring's easing and duration, so all three run at the same speed.
-        duration: win.activeStyle === "sekaiIris" ? 2000
+        duration: win.activeStyle === "outline" ? 2600
+            : win.activeStyle === "sekaiIris" ? 2000
             : (win.activeStyle === "sekaiRing"
                || win.activeStyle === "star"
                || win.activeStyle === "diagonalBlocks") ? WallpaperService.ringDuration
             : WallpaperService.transitionDuration
-        easing.type: (win.activeStyle === "sekaiIris"
+        easing.type: (win.activeStyle === "outline"
+            || win.activeStyle === "sekaiIris"
             || win.activeStyle === "sekaiRing"
             || win.activeStyle === "star"
             || win.activeStyle === "diagonalBlocks") ? Easing.Linear : WallpaperService.transitionEasing
@@ -649,6 +677,19 @@ onWallpaperEnabledChanged: {
                 }
             }
 
+        Image {
+            id: fieldImg
+            width: 1; height: 1; opacity: 0.001
+            source: win.mapField !== "" ? "file://" + win.mapField : ""
+            cache: false; mipmap: false; smooth: true
+        }
+        Image {
+            id: lineImg
+            width: 1; height: 1; opacity: 0.001
+            source: win.mapLine !== "" ? "file://" + win.mapLine : ""
+            cache: false; mipmap: false; smooth: true
+        }
+
         ShaderEffect {
             id: blend
             anchors.fill: parent
@@ -673,6 +714,7 @@ onWallpaperEnabledChanged: {
                 case "star": return "sekai_star";
                 case "diagonalBlocks": return "sekai_blocks";
                 case "sekaiFlash": return "sekai_flash";
+                case "outline": return "outline";
                 default: return "fade";
                 }
             }
@@ -740,6 +782,24 @@ onWallpaperEnabledChanged: {
             property real bandThickness: WallpaperService.blocksBandThickness
             property real blockSize: WallpaperService.blocksBlockSize
             property real stagger: WallpaperService.blocksStagger
+
+            // outline-only (shaders/outline.*): the maps of the new image and
+            // their geometry. cropNew = the cover crop the slot applied.
+            property var fieldTex: fieldImg
+            property var lineTex: lineImg
+            property real sw: width * win.outputPixelRatio
+            property real sh: height * win.outputPixelRatio
+            property real fw: Math.max(1, fieldImg.implicitWidth)
+            property real fh: Math.max(1, fieldImg.implicitHeight)
+            property real lw: Math.max(1, lineImg.implicitWidth)
+            property real lh: Math.max(1, lineImg.implicitHeight)
+            property real lineW: 2.0 * win.outputPixelRatio
+            property real sdRange: 16.0
+            readonly property real imgAspect: fh > 0 ? fw / fh : 1.0
+            property vector4d cropNew: imgAspect > aspect
+                ? Qt.vector4d((1.0 - aspect / imgAspect) / 2.0, 0.0, aspect / imgAspect, 1.0)
+                : Qt.vector4d(0.0, (1.0 - imgAspect / aspect) / 2.0, 1.0, imgAspect / aspect)
+            property color ink: colorWhite
 
             fragmentShader: Directories.shader(blend.shaderBase + ".frag.qsb")
             vertexShader: Directories.shader(blend.shaderBase + ".vert.qsb")
