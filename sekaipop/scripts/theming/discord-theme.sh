@@ -43,7 +43,7 @@
 # just run `sh discord-theme.sh write`).
 #
 # Installs sekaipop.theme.css into every themes folder that exists:
-#   ~/.config/Vencord/themes   ~/.config/vesktop/themes   ~/.config/Equicord/themes
+#   ~/.config/Vencord/themes   ~/.config/vesktop/themes   ~/.config/Equicord/themes   ~/.config/equibop/themes
 # or exactly the folders in SEKAIPOP_DISCORD_DIRS (colon-separated). A copy is
 # always kept at ${XDG_CACHE_HOME:-~/.cache}/sekaipop/discord/sekaipop.theme.css.
 # The file is only rewritten when its content changed, and replaced atomically,
@@ -141,7 +141,7 @@ dirs() {
         printf '%s\n' "$SEKAIPOP_DISCORD_DIRS" | tr ':' '\n'
         return
     fi
-    for app in Vencord vesktop Equicord; do
+    for app in Vencord vesktop Equicord equibop; do
         [ -d "$cfg/$app" ] && printf '%s\n' "$cfg/$app/themes"
     done
 }

@@ -59,7 +59,11 @@ Singleton {
         { id: "launcher", label: "Launcher", icon: "apps", scripts: ["fuzzel", "rofi"],
           note: "fuzzel and rofi" },
         { id: "hyprland", label: "Window borders", icon: "border_style", scripts: ["hyprland"],
-          note: "Hyprland's active and inactive borders · live" }
+          note: "Hyprland's active and inactive borders · live" },
+        { id: "spicetify", label: "Spotify", icon: "music_note", scripts: ["spicetify"],
+          note: "Through spicetify · shows when Spotify restarts" },
+        { id: "firefox", label: "Firefox", icon: "travel_explore", scripts: ["firefox"],
+          note: "Through the Pywalfox add-on · live" }
     ]
 
     function target(id) {

@@ -10,7 +10,7 @@
 # Other states are off (no hook) and missing (Kitty absent and no hook).
 #   app-theme.sh check|enable|sync kitty           inspect, opt in, or refresh an existing Kitty hook
 #
-# Targets: kitty, foot, vscode, fuzzel, rofi, fish, prompt, hyprland.
+# Targets: kitty, foot, vscode, fuzzel, rofi, fish, prompt, hyprland, spicetify, firefox.
 # Keys (all #rrggbb): bg fg cursor selbg selfg accent accent2 border surface
 #   hover muted, pill onpill shadow (the prompt's pills and their shadow), c0 .. c15
 #   (the 16 terminal colours), hlactive hlinactive (the
@@ -588,6 +588,109 @@ hyprland_status() {
     else echo missing; fi
 }
 
+# ===== spicetify (Spotify) =====
+# A theme of ours, ~/.config/spicetify/Themes/sekaipop (color.ini + an empty user.css), and
+# spicetify pointed at it. The theme it was on before is kept in `.previous` and put back by
+# revert. Spotify reads the colours when it starts, so a running one shows them after a restart
+# (`-n` keeps spicetify from restarting it under you).
+spice_dir="$cfg/spicetify/Themes/sekaipop"
+spice_cfg="$cfg/spicetify/config-xpui.ini"
+spice_get() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$spice_cfg" 2>/dev/null | head -n 1; }
+spicetify_apply() {
+    have spicetify && [ -f "$spice_cfg" ] || { echo "spicetify is not set up"; return 3; }
+    mkdir -p "$spice_dir" || return 1
+    if [ "$(spice_get current_theme)" != sekaipop ] && [ ! -f "$spice_dir/.previous" ]; then
+        printf '%s\n%s\n' "$(spice_get current_theme)" "$(spice_get color_scheme)" > "$spice_dir/.previous"
+    fi
+    {
+        echo "; Written by sekaipop (app-theme.sh). Do not edit: it is rewritten with the theme."
+        echo "[sekaipop]"
+        echo "text               = $(nh "$col_fg")"
+        echo "subtext            = $(nh "$col_muted")"
+        echo "main               = $(nh "$col_bg")"
+        echo "sidebar            = $(nh "$col_bg")"
+        echo "player             = $(nh "$col_surface")"
+        echo "card               = $(nh "$col_surface")"
+        echo "main-elevated      = $(nh "$col_surface")"
+        echo "highlight-elevated = $(nh "$col_hover")"
+        echo "highlight          = $(nh "$col_hover")"
+        echo "tab-active         = $(nh "$col_surface")"
+        echo "selected-row       = $(nh "$col_fg")"
+        echo "button             = $(nh "$col_accent")"
+        echo "button-active      = $(nh "$col_accent")"
+        echo "button-disabled    = $(nh "$col_muted")"
+        echo "notification       = $(nh "$col_surface")"
+        echo "notification-error = $(nh "$col_c1")"
+        echo "misc               = $(nh "$col_accent2")"
+        echo "shadow             = 000000"
+    } > "$spice_dir/color.ini" || return 1
+    [ -f "$spice_dir/user.css" ] || echo "/* sekaipop: colours only (color.ini). */" > "$spice_dir/user.css"
+    if [ "$(spice_get current_theme)" != sekaipop ] || [ "$(spice_get color_scheme)" != sekaipop ]; then
+        spicetify -q -n config current_theme sekaipop color_scheme sekaipop >/dev/null 2>&1 || return 1
+    fi
+    spicetify -q -n apply >/dev/null 2>&1 || { echo "spicetify apply failed (run: spicetify backup apply)"; return 1; }
+    return 0
+}
+spicetify_revert() {
+    [ "$(spice_get current_theme)" = sekaipop ] || { rm -rf "$spice_dir"; return 0; }
+    prev_theme=""; prev_scheme=""
+    if [ -f "$spice_dir/.previous" ]; then
+        prev_theme=$(sed -n 1p "$spice_dir/.previous"); prev_scheme=$(sed -n 2p "$spice_dir/.previous")
+    fi
+    if have spicetify; then
+        spicetify -q -n config current_theme "$prev_theme" color_scheme "$prev_scheme" >/dev/null 2>&1
+        spicetify -q -n apply >/dev/null 2>&1
+    fi
+    rm -rf "$spice_dir"
+    return 0
+}
+spicetify_status() {
+    if ! have spicetify || [ ! -f "$spice_cfg" ]; then echo missing
+    elif [ "$(spice_get current_theme)" = sekaipop ]; then echo on
+    else echo off; fi
+}
+
+# ===== firefox (through the Pywalfox add-on) =====
+# Pywalfox reads pywal's ~/.cache/wal/colors.json, so that is the file we write (a colors.json
+# that was already there is kept as colors.json.sekaipop-bak and put back by revert), then
+# `pywalfox update` tells the add-on. Needs the `pywalfox` command (and `pywalfox install` once)
+# plus the Pywalfox add-on in Firefox; without them the file is still written and nothing else happens.
+wal_dir="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
+wal_file="$wal_dir/colors.json"
+wal_mark="$wal_dir/.sekaipop"
+firefox_apply() {
+    have firefox || have pywalfox || { echo "firefox is not installed"; return 3; }
+    mkdir -p "$wal_dir" || return 1
+    if [ ! -f "$wal_mark" ] && [ -f "$wal_file" ]; then cp "$wal_file" "$wal_file.sekaipop-bak"; fi
+    {
+        printf '{\n  "wallpaper": "",\n  "alpha": "100",\n'
+        printf '  "special": { "background": "%s", "foreground": "%s", "cursor": "%s" },\n' "$col_bg" "$col_fg" "$col_cursor"
+        printf '  "colors": {\n'
+        i=0
+        while [ $i -le 15 ]; do
+            eval "v=\$col_c$i"
+            if [ $i -lt 15 ]; then printf '    "color%s": "%s",\n' "$i" "$v"; else printf '    "color%s": "%s"\n' "$i" "$v"; fi
+            i=$((i + 1))
+        done
+        printf '  }\n}\n'
+    } > "$wal_file.tmp" && mv "$wal_file.tmp" "$wal_file" || return 1
+    : > "$wal_mark"
+    if have pywalfox; then pywalfox update >/dev/null 2>&1; fi
+    return 0
+}
+firefox_revert() {
+    [ -f "$wal_mark" ] || return 0
+    if [ -f "$wal_file.sekaipop-bak" ]; then mv "$wal_file.sekaipop-bak" "$wal_file"; else rm -f "$wal_file"; fi
+    rm -f "$wal_mark"
+    if have pywalfox; then pywalfox update >/dev/null 2>&1; fi
+    return 0
+}
+firefox_status() {
+    if [ -f "$wal_mark" ]; then echo on
+    elif have firefox || have pywalfox; then echo off
+    else echo missing; fi
+}
+
 # ===== dispatch =====
 case "$cmd" in
     apply)
@@ -596,6 +699,7 @@ case "$cmd" in
             foot) foot_apply ;; vscode) vscode_apply ;;
             fuzzel) fuzzel_apply ;; rofi) rofi_apply ;; fish) fish_apply ;;
             prompt) prompt_apply ;; hyprland) hyprland_apply ;;
+            spicetify) spicetify_apply ;; firefox) firefox_apply ;;
             *) echo "unknown target: $target" >&2; exit 2 ;;
         esac
         exit $?
@@ -605,12 +709,13 @@ case "$cmd" in
             foot) foot_revert ;; vscode) vscode_revert ;;
             fuzzel) fuzzel_revert ;; rofi) rofi_revert ;; fish) fish_revert ;;
             prompt) prompt_revert ;; hyprland) hyprland_revert ;;
+            spicetify) spicetify_revert ;; firefox) firefox_revert ;;
             *) echo "unknown target: $target" >&2; exit 2 ;;
         esac
         exit $?
         ;;
     status)
-        for t in kitty foot vscode fuzzel rofi fish prompt hyprland; do printf '%s=%s\n' "$t" "$(${t}_status)"; done
+        for t in kitty foot vscode fuzzel rofi fish prompt hyprland spicetify firefox; do printf '%s=%s\n' "$t" "$(${t}_status)"; done
         ;;
     *)
         echo "usage: $0 apply <target> k=v ...|revert <target>|status" >&2
