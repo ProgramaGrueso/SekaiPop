@@ -23,6 +23,7 @@ const map = {
     auto_mode: "",
     battery_alert: "",
     lock_clock: "",
+    "123": "",
     close: "close-circle",
     x: "close-circle",
     add: "add-circle",
