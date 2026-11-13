@@ -179,14 +179,19 @@ case "$mode" in
         have wf-recorder || { notify -i material:videocam "Recording" "wf-recorder is not installed"; exit 127; }
         mkdir -p "$(dirname "$file")" || exit 1
         enc=$(pick_encoder)
+        # wf-recorder hands the encoder limited-range (TV) pixels but tags them as
+        # full range (yuvj420p / pc) with no colour space, so players and editors
+        # show the wrong contrast (washed-out blacks). Say what they really are.
+        # These are codec-context options, so they work for every encoder above.
+        color="-p color_range=tv -p colorspace=bt709 -p color_primaries=bt709 -p color_trc=bt709"
         case "$sound" in
             system)
                 sink=$(pactl get-default-sink 2>/dev/null)
-                if [ -n "$sink" ]; then exec wf-recorder $enc -g "$geom" --audio="$sink.monitor" -f "$file"; fi
-                exec wf-recorder $enc -g "$geom" --audio -f "$file"
+                if [ -n "$sink" ]; then exec wf-recorder $enc $color -g "$geom" --audio="$sink.monitor" -f "$file"; fi
+                exec wf-recorder $enc $color -g "$geom" --audio -f "$file"
                 ;;
-            mic)  exec wf-recorder $enc -g "$geom" --audio -f "$file" ;;
-            *)    exec wf-recorder $enc -g "$geom" -f "$file" ;;
+            mic)  exec wf-recorder $enc $color -g "$geom" --audio -f "$file" ;;
+            *)    exec wf-recorder $enc $color -g "$geom" -f "$file" ;;
         esac
         ;;
     encoder)
