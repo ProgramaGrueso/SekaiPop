@@ -50,6 +50,8 @@ Singleton {
           note: "Open windows recolour at once" },
         { id: "foot", label: "foot", icon: "terminal", scripts: ["foot"],
           note: "New windows (foot never re-reads its config)" },
+        { id: "konsole", label: "Konsole", icon: "terminal", scripts: ["konsole"],
+          note: "Konsole and Dolphin's F4 panel · new windows and panels" },
         { id: "vscode", label: "VS Code", icon: "code", scripts: ["vscode"],
           note: "Code, Code - OSS, VSCodium · live" },
         { id: "fish", label: "fish", icon: "terminal", scripts: ["fish"],

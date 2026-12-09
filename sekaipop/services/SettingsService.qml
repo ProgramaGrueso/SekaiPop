@@ -256,6 +256,7 @@ Singleton {
         "matugen.pinB": "",
         // ===== App colours =====
         "appTheme.foot": false,
+        "appTheme.konsole": false,
         "appTheme.vscode": false,
         "appTheme.fish": false,
         "appTheme.prompt": false,      // the fish prompt: capsule pills with a hard shadow, in the theme's colours

@@ -10,7 +10,7 @@
 # Other states are off (no hook) and missing (Kitty absent and no hook).
 #   app-theme.sh check|enable|sync kitty           inspect, opt in, or refresh an existing Kitty hook
 #
-# Targets: kitty, foot, vscode, fuzzel, rofi, fish, prompt, hyprland, spicetify, firefox.
+# Targets: kitty, foot, konsole, vscode, fuzzel, rofi, fish, prompt, hyprland, spicetify, firefox.
 # Keys (all #rrggbb): bg fg cursor selbg selfg accent accent2 border surface
 #   hover muted, pill onpill shadow (the prompt's pills and their shadow), c0 .. c15
 #   (the 16 terminal colours), hlactive hlinactive (the
@@ -31,6 +31,13 @@
 #           1.26 renamed [colors] to [colors-dark] (and [colors2] to [colors-light])
 #           and later dropped the old names, while older foot knows only the old
 #           ones, so the section names follow `foot --version` (issue #158).
+#   konsole ~/.local/share/konsole/Sekaipop.colorscheme (bg, fg, the 16 colours) and a
+#           Sekaipop.profile that uses it (made only if absent or already ours), plus
+#           `DefaultProfile=Sekaipop.profile` in konsolerc, so Konsole and Dolphin's F4
+#           panel use it. Your own profiles and schemes are not touched. The profile you
+#           had as default is kept in ~/.local/state/sekaipop/ and put back by revert,
+#           which removes our two files. Konsole does not re-read schemes in open
+#           tabs: new windows and panels get the colours.
 #   vscode  settings.json of Code / Code - OSS / VSCodium: one block
 #           `/* sekaipop:begin */ "workbench.colorCustomizations": {...}, /* sekaipop:end */`
 #           right after the opening brace; VS Code applies it live. If the file
@@ -189,6 +196,77 @@ foot_revert() { block_remove "$foot_conf"; rm -f "$foot_file"; return 0; }
 foot_status() {
     if grep -qF "sekaipop: managed block" "$foot_conf" 2>/dev/null; then echo on
     elif have foot || [ -d "$cfg/foot" ]; then echo off
+    else echo missing; fi
+}
+
+# ===== konsole =====
+konsole_dir="${XDG_DATA_HOME:-$HOME/.local/share}/konsole"
+konsole_scheme="$konsole_dir/Sekaipop.colorscheme"
+konsole_profile="$konsole_dir/Sekaipop.profile"
+konsole_rc="$cfg/konsolerc"
+konsole_state="${XDG_STATE_HOME:-$HOME/.local/state}/sekaipop"
+konsole_prev="$konsole_state/konsole-prev-profile"
+# Konsole wants decimal r,g,b.
+konsole_rgb() {
+    h=$(nh "$1")
+    printf '%d,%d,%d' "0x$(printf '%s' "$h" | cut -c1-2)" "0x$(printf '%s' "$h" | cut -c3-4)" "0x$(printf '%s' "$h" | cut -c5-6)"
+}
+konsole_sect() { printf '[%s]\nColor=%s\n\n' "$1" "$(konsole_rgb "$2")"; }
+konsole_apply() {
+    have konsole || [ -d "$konsole_dir" ] || { echo "konsole is not installed"; return 3; }
+    mkdir -p "$konsole_dir" "$konsole_state" || return 1
+    {
+        konsole_sect Background "$col_bg"
+        konsole_sect BackgroundIntense "$col_bg"
+        konsole_sect BackgroundFaint "$col_bg"
+        konsole_sect Foreground "$col_fg"
+        konsole_sect ForegroundIntense "$col_fg"
+        konsole_sect ForegroundFaint "${col_muted:-$col_fg}"
+        i=0
+        while [ $i -le 7 ]; do
+            j=$((i + 8))
+            eval "n=\$col_c$i; b=\$col_c$j"
+            konsole_sect "Color$i" "$n"
+            konsole_sect "Color${i}Intense" "$b"
+            konsole_sect "Color${i}Faint" "$n"
+            i=$((i + 1))
+        done
+        printf '[General]\nBlur=false\nColorRandomization=false\nDescription=SekaiPop\nOpacity=1\nWallpaper=\n'
+    } > "$konsole_scheme.tmp" && mv "$konsole_scheme.tmp" "$konsole_scheme" || return 1
+    if [ ! -f "$konsole_profile" ] || grep -qx 'Name=Sekaipop' "$konsole_profile"; then
+        printf '[Appearance]\nColorScheme=Sekaipop\n\n[General]\nCommand=/bin/fish\nEnvironment=COLORTERM=truecolor\nName=Sekaipop\nParent=FALLBACK/\n' > "$konsole_profile" || return 1
+    fi
+    if have kwriteconfig6; then
+        cur=$(kreadconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile 2>/dev/null)
+        if [ "$cur" != "Sekaipop.profile" ] && [ ! -f "$konsole_prev" ]; then
+            printf '%s\n' "$cur" > "$konsole_prev"
+            [ -f "$konsole_rc" ] || : > "$konsole_state/konsole-created-rc"
+        fi
+        kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Sekaipop.profile
+    fi
+    return 0
+}
+konsole_revert() {
+    rm -f "$konsole_scheme" "$konsole_scheme.tmp"
+    grep -qx 'Name=Sekaipop' "$konsole_profile" 2>/dev/null && rm -f "$konsole_profile"
+    if [ -f "$konsole_prev" ] && have kwriteconfig6; then
+        prev=$(cat "$konsole_prev")
+        if [ -n "$prev" ]; then
+            kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "$prev"
+        else
+            kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile --delete
+            # a file we created only for this key is removed once empty
+            if [ -f "$konsole_state/konsole-created-rc" ]; then
+                if ! grep -qE '^[^[#[:space:]]' "$konsole_rc" 2>/dev/null; then rm -f "$konsole_rc"; fi
+            fi
+        fi
+    fi
+    rm -f "$konsole_prev" "$konsole_state/konsole-created-rc"
+    return 0
+}
+konsole_status() {
+    if [ -f "$konsole_scheme" ]; then echo on
+    elif have konsole || [ -d "$konsole_dir" ]; then echo off
     else echo missing; fi
 }
 
@@ -696,7 +774,7 @@ case "$cmd" in
     apply)
         [ -n "$col_bg" ] && [ -n "$col_fg" ] && [ -n "$col_accent" ] || { echo "missing colours" >&2; exit 2; }
         case "$target" in
-            foot) foot_apply ;; vscode) vscode_apply ;;
+            foot) foot_apply ;; konsole) konsole_apply ;; vscode) vscode_apply ;;
             fuzzel) fuzzel_apply ;; rofi) rofi_apply ;; fish) fish_apply ;;
             prompt) prompt_apply ;; hyprland) hyprland_apply ;;
             spicetify) spicetify_apply ;; firefox) firefox_apply ;;
@@ -706,7 +784,7 @@ case "$cmd" in
         ;;
     revert)
         case "$target" in
-            foot) foot_revert ;; vscode) vscode_revert ;;
+            foot) foot_revert ;; konsole) konsole_revert ;; vscode) vscode_revert ;;
             fuzzel) fuzzel_revert ;; rofi) rofi_revert ;; fish) fish_revert ;;
             prompt) prompt_revert ;; hyprland) hyprland_revert ;;
             spicetify) spicetify_revert ;; firefox) firefox_revert ;;
@@ -715,7 +793,7 @@ case "$cmd" in
         exit $?
         ;;
     status)
-        for t in kitty foot vscode fuzzel rofi fish prompt hyprland spicetify firefox; do printf '%s=%s\n' "$t" "$(${t}_status)"; done
+        for t in kitty foot konsole vscode fuzzel rofi fish prompt hyprland spicetify firefox; do printf '%s=%s\n' "$t" "$(${t}_status)"; done
         ;;
     *)
         echo "usage: $0 apply <target> k=v ...|revert <target>|status" >&2

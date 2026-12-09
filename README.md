@@ -1,3 +1,75 @@
+# SekaiPop: fork de ProgramaGrueso
+
+Este es mi fork de [Blapples/SekaiPop](https://github.com/Blapples/SekaiPop), con el `main` de upstream fusionado hasta el 27 de noviembre de 2026 (`5234432`). Más abajo sigue el README original sin cambios. Esta sección resume solo lo que este fork añade.
+
+## Lo que añade este fork
+
+### Transición de wallpaper con contorno (wallfx)
+- Al cambiar el wallpaper, una transición dibuja primero el contorno del personaje y después rellena la imagen.
+- Archivos: `sekaipop/scripts/wallpapers/wallfx`, `sekaipop/shaders/outline.{frag,vert}` (y sus `.qsb`) y `sekaipop/modules/sekai/background/WallpaperLayer.qml`.
+
+### App colours: destinos nuevos
+Se activan en **Settings → Desktop → App colours** y se vuelven a aplicar con cada cambio de wallpaper.
+- **Konsole:** escribe `~/.local/share/konsole/Sekaipop.colorscheme` y el perfil `Sekaipop.profile`, y lo deja como perfil por defecto en `~/.config/konsolerc`. Lo usan Konsole y el panel de terminal (F4) de Dolphin. Las ventanas y paneles nuevos toman los colores; los que ya están abiertos conservan los anteriores. Al apagarlo se borran sus archivos y `konsolerc` vuelve a como estaba.
+- **Spotify:** a través de spicetify.
+- **Firefox:** a través del complemento Pywalfox.
+- El tema de Discord también se aplica a **Equibop**.
+
+### Arreglos pequeños
+- Las grabaciones de pantalla (wf-recorder) se etiquetan como rango limitado bt709, así que los colores salen bien en los reproductores.
+- Los iconos sin archivo Solar ya no llenan el log del shell. También se arreglaron el binding loop del dock y una pausa negativa.
+- `FramedImage` ya no retiene en memoria cada imagen que ha mostrado.
+- Se quitó la plantilla sobrante `hypr/pjsekai_overrides.lua`.
+
+### Ajustes de Hyprland (`hypr/custom/`)
+Son ajustes personales. El instalador solo copia `custom/` si no existe ya uno tuyo.
+- **Teclado latinoamericano** (`kb_layout = "latam"`).
+- **Atajos adaptados a latam**, porque `/`, `=`, `;`, `[` y `]` piden Shift o AltGr:
+  - `SUPER + F1` abre la hoja de atajos (en upstream es `SUPER + /`).
+  - `CTRL + SUPER + ALT + F1` edita los atajos propios y `SUPER + SHIFT + ALT + F1` abre el tour de bienvenida.
+  - `SUPER + +` hace zoom y `SUPER + ñ` / `SUPER + {` ajustan la proporción de la división.
+- **Apps fijas:** terminal **kitty**, gestor de archivos **Dolphin** (`SUPER + E`) y navegador **Zen** (`SUPER + W`).
+- **Reglas de ventana:** flotantes para el selector de pantalla de Hyprland y para las ventanas de Zoom (barra al compartir pantalla, video en miniatura, capa de anotaciones y diálogos).
+
+## Paquetes que usan estos ajustes
+
+```sh
+sudo pacman -S --needed kitty dolphin kio-extras kdegraphics-thumbnailers ffmpegthumbs \
+    archlinux-xdg-menu konsole plasma-integration breeze
+# Zen Browser viene del AUR: paru -S zen-browser-bin
+```
+
+- **plasma-integration** hace que Dolphin, Konsole y las demás apps de KDE usen los colores de SekaiPop (`QT_QPA_PLATFORMTHEME=kde`). En Arch y CachyOS arrastra `plasma-workspace` y `kwin`. Para que la sesión Plasma no aparezca en el greeter, añade esto a la línea `NoExtract` de `/etc/pacman.conf` **antes** de instalarlo:
+  `usr/share/wayland-sessions/plasma*.desktop usr/share/xsessions/plasma*.desktop`
+- **archlinux-xdg-menu:** sin Plasma, el menú «Abrir con» de Dolphin sale vacío. Para arreglarlo:
+  ```sh
+  mkdir -p ~/.config/menus
+  ln -s /etc/xdg/menus/arch-applications.menu ~/.config/menus/plasma-applications.menu
+  kbuildsycoca6 --noincremental
+  xdg-mime default org.kde.dolphin.desktop inode/directory
+  ```
+- En `~/.config/kdeglobals` (`[General]`), `TerminalApplication=kitty` hace que «Abrir terminal aquí» en Dolphin abra kitty.
+
+## Instalar este fork
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ProgramaGrueso/SekaiPop/main/get.sh \
+    | SEKAIPOP_REPO=https://github.com/ProgramaGrueso/SekaiPop.git bash
+```
+
+O desde un clon:
+
+```sh
+git clone https://github.com/ProgramaGrueso/SekaiPop.git
+cd SekaiPop
+./install.sh --dry-run   # revisa qué haría
+./install.sh
+```
+
+Para traer cambios de upstream: `git remote add upstream https://github.com/Blapples/SekaiPop.git && git fetch upstream && git merge upstream/main`.
+
+---
+
 <div align="center">
 
 <h1>SekaiPop</h1>
