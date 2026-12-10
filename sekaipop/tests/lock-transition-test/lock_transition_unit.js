@@ -41,7 +41,7 @@ const stem = style => fn("lockShaderStemFor")(fake, style);
 const layerStyles = [...layer.matchAll(/case "(\w+)": return "(\w+)";/g)].map(m => [m[1], m[2]]);
 ok("WallpaperLayer lists the five styles we expect (plus the fade default)", () => {
     assert.deepStrictEqual(layerStyles.map(s => s[0]).sort(),
-        ["diagonalBlocks", "sekaiFlash", "sekaiIris", "sekaiRing", "star"].sort());
+        ["diagonalBlocks", "outline", "sekaiFlash", "sekaiIris", "sekaiRing", "star"].sort());
 });
 
 ok("timing matches WallpaperLayer.blendAnim for every style", () => {

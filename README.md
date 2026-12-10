@@ -19,7 +19,7 @@ Se activan en **Settings → Desktop → App colours** y se vuelven a aplicar co
 - Las grabaciones de pantalla (wf-recorder) se etiquetan como rango limitado bt709, así que los colores salen bien en los reproductores.
 - Los iconos sin archivo Solar ya no llenan el log del shell. También se arreglaron el binding loop del dock y una pausa negativa.
 - `FramedImage` ya no retiene en memoria cada imagen que ha mostrado.
-- Se quitó la plantilla sobrante `hypr/pjsekai_overrides.lua`.
+- Se quitó la plantilla de overrides heredada del nombre anterior.
 
 ### Ajustes de Hyprland (`hypr/custom/`)
 Son ajustes personales. El instalador solo copia `custom/` si no existe ya uno tuyo.
