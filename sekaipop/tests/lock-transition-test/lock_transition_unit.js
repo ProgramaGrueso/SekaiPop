@@ -58,7 +58,10 @@ ok("timing matches WallpaperLayer.blendAnim for every style", () => {
 });
 
 ok("every wallpaper style maps to <its wallpaper shader>_lock, and unknown falls back to fade", () => {
-    for (const [style, base] of layerStyles) assert.strictEqual(stem(style), base + "_lock", style);
+    for (const [style, base] of layerStyles) {
+        // the fork's outline wallpaper style has no lock shader of its own: the lock uses the fade
+        assert.strictEqual(stem(style), style === "outline" ? "fade_lock" : base + "_lock", style);
+    }
     assert.strictEqual(stem("fade"), "fade_lock");
     assert.strictEqual(stem("whatever"), "fade_lock");
 });
@@ -67,7 +70,7 @@ function block(t) {
     const m = /uniform buf \{([\s\S]*?)\} ubuf;/.exec(t);
     return m[1].split("\n").map(l => l.replace(/\/\/.*/, "").trim()).filter(Boolean);
 }
-const stems = new Set([...layerStyles.map(s => s[1] + "_lock"), "fade_lock"]);
+const stems = new Set([...layerStyles.filter(s => s[0] !== "outline").map(s => s[1] + "_lock"), "fade_lock"]);
 ok("each lock shader pair exists, its blocks match, and `unlocking` is a uniform in both", () => {
     for (const s of stems) {
         const f = read("shaders/" + s + ".frag"), v = read("shaders/" + s + ".vert");
@@ -120,7 +123,7 @@ function randomRoot(setting) {
 
 ok("random only picks styles WallpaperLayer can draw, never plain fade", () => {
     const r = randomRoot("random");
-    assert.deepStrictEqual([...r.randomStyles].sort(), layerStyles.map(s => s[0]).sort());
+    assert.deepStrictEqual([...r.randomStyles].sort(), layerStyles.map(s => s[0]).filter(s => s !== "outline").sort());
     assert.ok(!r.randomStyles.includes("fade"));
 });
 
