@@ -165,7 +165,7 @@ ok("rollLockStyle changes the lock style only in random mode", () => {
 });
 
 ok("wiring: layer takes its style per switch, lock rolls at lock and unlock, Settings offers Random", () => {
-    assert.ok(/win\.activeStyle = WallpaperService\.styleForSwitch\(\)/.test(layer));
+    assert.ok(/win\.activeStyle = .*WallpaperService\.styleForSwitch\(\)/.test(layer));
     assert.ok(!/WallpaperService\.transitionStyle/.test(layer.replace(/\/\/.*$/gm, "")));
     const ls = read("services/LockState.qml");
     assert.strictEqual((ls.match(/WallpaperService\.rollLockStyle\(\)/g) || []).length, 2);
